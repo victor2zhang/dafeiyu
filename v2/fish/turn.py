@@ -4,7 +4,7 @@ import json
 import threading
 import time
 
-from . import config, intimacy, jobs, llm, memory, prompts, render, state as state_mod
+from . import config, intimacy, jobs, llm, memory, prompts, render, state as state_mod, vision
 
 
 def segment(text: str, limit: int = 3) -> list[str]:
@@ -215,7 +215,20 @@ class Fish:
         self.store.add_memory(kind, content, evidence, importance)
 
     # ---------- 对外 ----------
-    def handle(self, texts: list[str]) -> list[str]:
+    def handle(self, texts: list[str], media: list[str] | None = None) -> list[str]:
+        # 有图先看图：描述接在他的话后面，当作同一条发言
+        notes = []
+        for path in media or []:
+            desc = vision.describe(path)
+            if desc:
+                notes.append(f"（发来一张图：{desc}）")
+                self.store.log_cost(config.VISION_MODEL, *vision.describe.last, "vision")
+            else:
+                notes.append("（发来一张图，但你看不清）")
+                if self.verbose:
+                    print(f"[看图失败] {path}")
+        texts = list(texts) + notes
+
         with self._lock:
             ids = {self.store.add_event("user", t) for t in texts}
             segs, raw = self.reply(texts, exclude_ids=ids)

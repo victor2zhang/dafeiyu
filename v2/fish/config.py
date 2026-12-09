@@ -30,6 +30,8 @@ CHAT_MODEL = os.environ.get("CHAT_MODEL", "zai-org/GLM-5.3")
 FAST_CHAT_MODEL = os.environ.get("FAST_CHAT_MODEL", "z-ai/glm-5.3-flash")
 STATE_MODEL = os.environ.get("STATE_MODEL", "z-ai/glm-5.3-flash")
 FAST_MODEL = os.environ.get("FAST_MODEL", "z-ai/glm-5.3-flash")
+VISION_MODEL = os.environ.get("VISION_MODEL", "deepseek/deepseek-v4-flash-vision-exp")
+MEDIA_DIR = os.environ.get("MEDIA_DIR", str(V2 / "data" / "media"))
 
 # 输出预算：fast 给 700（六段话也装得下），deep 给 1100
 CHAT_MAX_TOKENS = 700

@@ -105,6 +105,15 @@ class Store:
         cols = {r["name"] for r in self.db.execute("PRAGMA table_info(state)")}
         if "state_text" not in cols:
             self.db.execute("ALTER TABLE state ADD COLUMN state_text TEXT DEFAULT ''")
+
+        # 有视觉模型就把「看图」算进她的能力
+        if config.VISION_MODEL:
+            row = self.db.execute("SELECT capabilities FROM state WHERE id = 1").fetchone()
+            caps = json.loads(row["capabilities"] or "[]") if row else []
+            if "看图" not in caps:
+                caps.append("看图")
+                self.db.execute("UPDATE state SET capabilities = ? WHERE id = 1",
+                                (json.dumps(caps, ensure_ascii=False),))
         self.db.commit()
 
     # ---------- 事件 ----------

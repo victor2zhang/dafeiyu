@@ -6,6 +6,7 @@
 import asyncio
 import json
 import os
+import pathlib
 import urllib.request
 
 import websockets
@@ -81,10 +82,26 @@ class QQBot:
                 print(f"[发送失败] {e}")
 
     # ---------- 合并窗口 ----------
-    async def enqueue(self, kind: str, target: str, msg_id: str, text: str):
+    def _save_image(self, url: str, name: str):
+        try:
+            dest = pathlib.Path(config.MEDIA_DIR)
+            dest.mkdir(parents=True, exist_ok=True)
+            p = dest / f"{name}.png"
+            req = urllib.request.Request(url, headers={"user-agent": "dafeiyu/2.0"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                p.write_bytes(r.read())
+            return str(p)
+        except Exception as e:  # noqa: BLE001
+            print(f"[图片下载失败] {e}")
+            return None
+
+    async def enqueue(self, kind: str, target: str, msg_id: str, text: str, media=None):
         key = f"{kind}:{target}"
-        buf = self.buffers.setdefault(key, {"texts": [], "msg_id": msg_id, "task": None})
-        buf["texts"].append(text)
+        buf = self.buffers.setdefault(
+            key, {"texts": [], "media": [], "msg_id": msg_id, "task": None})
+        if text:
+            buf["texts"].append(text)
+        buf["media"].extend(media or [])
         buf["msg_id"] = msg_id
         # 不要取消已经在跑的 worker：它的循环会把新消息收进去
         if key not in self.busy:
@@ -98,13 +115,16 @@ class QQBot:
             buf = self.buffers[key]
             while True:
                 await asyncio.sleep(WINDOW_S)
-                if not buf["texts"]:
+                if not buf["texts"] and not buf["media"]:
                     break
                 texts, buf["texts"] = buf["texts"], []
+                media, buf["media"] = buf["media"], []
                 if self.verbose:
-                    print(f"[收到 {len(texts)} 条] {' / '.join(texts)[:60]}")
+                    print(f"[收到 {len(texts)} 条 / {len(media)} 图] {' / '.join(texts)[:50]}")
+                if not texts and not media:
+                    continue
                 try:
-                    segs = await asyncio.to_thread(self.fish.handle, texts)
+                    segs = await asyncio.to_thread(self.fish.handle, texts or [""], media)
                 except Exception as e:  # noqa: BLE001
                     print(f"[处理失败] {e}")
                     continue
@@ -115,7 +135,7 @@ class QQBot:
         finally:
             self.busy.discard(key)
             b = self.buffers.get(key)
-            if b is not None and not b["texts"]:
+            if b is not None and not b["texts"] and not b["media"]:
                 self.buffers.pop(key, None)
 
     # ---------- 主循环 ----------
@@ -176,8 +196,16 @@ class QQBot:
                     elif t == "C2C_MESSAGE_CREATE":
                         d = pkt["d"]
                         openid = (d.get("author") or {}).get("user_openid")
-                        if openid and d.get("content"):
-                            await self.enqueue("c2c", openid, d.get("id"), d["content"].strip())
+                        media = []
+                        for i, a in enumerate(d.get("attachments") or []):
+                            if (a.get("content_type") or "").startswith("image/") and a.get("url"):
+                                p = await asyncio.to_thread(
+                                    self._save_image, a["url"], f"{d.get('id')}_{i}")
+                                if p:
+                                    media.append(p)
+                        if openid and (d.get("content") or media):
+                            await self.enqueue("c2c", openid, d.get("id"),
+                                               (d.get("content") or "").strip(), media)
                     elif t == "GROUP_AT_MESSAGE_CREATE":
                         d = pkt["d"]
                         gid = d.get("group_openid")
