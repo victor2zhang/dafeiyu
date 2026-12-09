@@ -209,6 +209,24 @@ class Store:
     def all_memories(self):
         return self.db.execute("SELECT * FROM memories ORDER BY importance DESC").fetchall()
 
+    def open_promises(self, limit: int = 8):
+        """他答应过、但看起来还没兑现的（承诺类记忆）。"""
+        rows = self.db.execute(
+            "SELECT content, last_seen, created FROM memories "
+            "WHERE kind = 'promise' ORDER BY last_seen DESC LIMIT ?", (limit,)
+        ).fetchall()
+        out = []
+        for r in rows:
+            try:
+                t = datetime.fromisoformat(r["last_seen"] or r["created"])
+                if not t.tzinfo:
+                    t = t.astimezone()
+                age = max(0, int((datetime.now(t.tzinfo) - t).total_seconds() // 86400))
+            except (ValueError, TypeError):
+                age = 0
+            out.append({"content": r["content"], "age": age})
+        return out
+
     # ---------- 账本 ----------
     def log_cost(self, model, in_tok, out_tok, purpose):
         cost = (in_tok * config.PRICE_IN + out_tok * config.PRICE_OUT) / 1e6

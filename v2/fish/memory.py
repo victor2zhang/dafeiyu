@@ -6,10 +6,15 @@ from datetime import datetime
 from . import config
 
 
+def _parse(ts: str):
+    dt = datetime.fromisoformat(ts)
+    return dt if dt.tzinfo else dt.astimezone()
+
+
 def _age_days(ts: str) -> float:
     try:
-        return max(0.0, (datetime.now().astimezone() - datetime.fromisoformat(ts)).total_seconds() / 86400)
-    except ValueError:
+        return max(0.0, (datetime.now().astimezone() - _parse(ts)).total_seconds() / 86400)
+    except (ValueError, TypeError):
         return 999.0
 
 

@@ -81,6 +81,7 @@ class Fish:
             diary=jobs.last_diary(self.store),
             budget=budget,
             gate=gate,
+            promises=self.store.open_promises(5),
         )
         messages = [
             {"role": "system", "content": system},
@@ -145,7 +146,8 @@ class Fish:
             r = llm.chat(
                 [
                     {"role": "system", "content": prompts.state_engine()},
-                    {"role": "user", "content": prompts.state_user_prompt(st, texts, her_reply)},
+                    {"role": "user", "content": prompts.state_user_prompt(
+                        st, texts, her_reply, promises=self.store.open_promises())},
                 ],
                 model=config.STATE_MODEL,
                 max_tokens=600,

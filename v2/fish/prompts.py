@@ -81,7 +81,7 @@ def history_lines(events) -> list[str]:
 
 
 def chat_system(state: dict, memories, events, capabilities,
-                digests=None, diary=None, budget=None, gate=None) -> str:
+                digests=None, diary=None, budget=None, gate=None, promises=None) -> str:
     parts = [identity(state.get("name")), voice()]
 
     # 状态描述优先用「状态模型写的那段」，没有才退回固定分档
@@ -126,6 +126,10 @@ def chat_system(state: dict, memories, events, capabilities,
     if diary:
         parts.append(f"# 昨天你写的\n{diary.strip()}")
 
+    if promises:
+        lines = [f"· {m['content']}（{m['age']} 天前说的）" for m in promises]
+        parts.append("# 他答应过但还没做的\n" + "\n".join(lines))
+
     if digests:
         parts.append("# 今天早些时候\n" + "\n".join(d["text"].strip() for d in digests))
 
@@ -159,13 +163,20 @@ def chat_system(state: dict, memories, events, capabilities,
     return "\n\n".join(parts)
 
 
-def state_user_prompt(state: dict, raw_texts: list[str], her_reply: str) -> str:
+def state_user_prompt(state: dict, raw_texts: list[str], her_reply: str,
+                      promises=None) -> str:
     vals = {
         k: round(float(state.get(k) or 0), 3)
         for k in ("joy", "trust", "arousal", "fatigue", "grievance", "mood")
     }
     rel = {k: round(float(state.get(k) or 0), 1) for k in ("intimacy", "passion", "commitment")}
     lines = [f"【旧状态】\n{vals}\n{rel}", ""]
+
+    if promises:
+        lines.append("【他答应过但还没做的】")
+        for m in promises:
+            lines.append(f"· {m['content']}（{m['age']} 天前说的）")
+        lines.append("")
 
     lines.append("【刚才发生的事】")
     for t in raw_texts:
