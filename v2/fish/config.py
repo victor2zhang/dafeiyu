@@ -51,7 +51,7 @@ PRICE_OUT = 0.50
 # 衰减（半衰期，小时）
 TAU_EMOTION_H = 3.0
 TAU_MOOD_D = 3.0
-TAU_FATIGUE_H = 6.0          # 累比别的情绪散得慢
+TAU_FATIGUE_H = 1.5          # 累来得快，缓得也快：一小时大半就回来了
 
 # 每轮累积的疲惫（深夜加倍）
 FATIGUE_PER_TURN = 0.02

@@ -29,6 +29,9 @@ def decay(state: dict, last_active: str | None) -> dict:
         f = f_fatigue if k == "fatigue" else f_emo
         out[k] = max(0.0, min(1.0, float(out.get(k) or 0) * f))
     out["mood"] = max(-1.0, min(1.0, float(out.get("mood") or 0) * f_mood))
+    # 隔了一夜：疲惫散掉，心境也往中间松一点（睡一觉总该缓一些）
+    if hours >= 6:
+        out["mood"] = float(out["mood"]) * 0.7
     return out
 
 
