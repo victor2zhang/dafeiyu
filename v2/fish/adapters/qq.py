@@ -86,9 +86,9 @@ class QQBot:
         buf = self.buffers.setdefault(key, {"texts": [], "msg_id": msg_id, "task": None})
         buf["texts"].append(text)
         buf["msg_id"] = msg_id
-        if buf["task"] and not buf["task"].done():
-            buf["task"].cancel()
-        buf["task"] = asyncio.create_task(self._worker(key, kind, target))
+        # 不要取消已经在跑的 worker：它的循环会把新消息收进去
+        if key not in self.busy:
+            buf["task"] = asyncio.create_task(self._worker(key, kind, target))
 
     async def _worker(self, key: str, kind: str, target: str):
         if key in self.busy:
@@ -114,7 +114,9 @@ class QQBot:
                     await self.send(kind, target, buf["msg_id"], s)
         finally:
             self.busy.discard(key)
-            self.buffers.pop(key, None)
+            b = self.buffers.get(key)
+            if b is not None and not b["texts"]:
+                self.buffers.pop(key, None)
 
     # ---------- 主循环 ----------
     async def run(self):
