@@ -35,6 +35,8 @@ class Fish:
     def reply(self, texts: list[str]) -> tuple[list[str], str]:
         st = self.store.get_state()
         st = state_mod.decay(st, st.get("last_active"))
+        st = state_mod.accrue(st)
+        st = state_mod.soft_cap(st)
 
         merged = "\n".join(texts)
 

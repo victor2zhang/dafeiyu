@@ -31,8 +31,8 @@ FAST_CHAT_MODEL = os.environ.get("FAST_CHAT_MODEL", "z-ai/glm-5.3-flash")
 STATE_MODEL = os.environ.get("STATE_MODEL", "z-ai/glm-5.3-flash")
 FAST_MODEL = os.environ.get("FAST_MODEL", "z-ai/glm-5.3-flash")
 
-# 输出预算：fast 给 500（推理模型也要留思考余量），deep 给 1100
-CHAT_MAX_TOKENS = 500
+# 输出预算：fast 给 700（六段话也装得下），deep 给 1100
+CHAT_MAX_TOKENS = 700
 DEEP_MAX_TOKENS = 1100
 
 # 路由：她的状态越过这些线，就用贵模型慢慢想
@@ -49,10 +49,20 @@ PRICE_OUT = 0.50
 # 衰减（半衰期，小时）
 TAU_EMOTION_H = 3.0
 TAU_MOOD_D = 3.0
+TAU_FATIGUE_H = 6.0          # 累比别的情绪散得慢
+
+# 每轮累积的疲惫（深夜加倍）
+FATIGUE_PER_TURN = 0.02
+FATIGUE_NIGHT = 0.04
+NIGHT_HOURS = (23, 5)
+
+# 饱和抑制：超过这个值，每轮往回拉一截
+SOFT_CAP = 0.8
+SOFT_PULL = 0.3
 
 # 守门
 MAX_EMOTION_DELTA = 0.30
-MAX_RELATION_DELTA = 5.0
+MAX_RELATION_DELTA = 1.5
 RENDER_ANCHOR_THRESHOLD = 0.25  # 超过这个值才附强度词
 
 # 历史与记忆

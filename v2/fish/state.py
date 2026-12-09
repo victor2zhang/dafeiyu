@@ -23,10 +23,33 @@ def decay(state: dict, last_active: str | None) -> dict:
 
     out = dict(state)
     f_emo = 0.5 ** (hours / config.TAU_EMOTION_H)
+    f_fatigue = 0.5 ** (hours / config.TAU_FATIGUE_H)
     f_mood = 0.5 ** (hours / (config.TAU_MOOD_D * 24))
     for k in EMOTIONS:
-        out[k] = max(0.0, min(1.0, float(out.get(k) or 0) * f_emo))
+        f = f_fatigue if k == "fatigue" else f_emo
+        out[k] = max(0.0, min(1.0, float(out.get(k) or 0) * f))
     out["mood"] = max(-1.0, min(1.0, float(out.get("mood") or 0) * f_mood))
+    return out
+
+
+def accrue(state: dict) -> dict:
+    """每聊一轮就更累一点；深夜加倍。"""
+    now = datetime.now()
+    h0, h1 = config.NIGHT_HOURS
+    night = now.hour >= h0 or now.hour <= h1
+    step = config.FATIGUE_NIGHT if night else config.FATIGUE_PER_TURN
+    out = dict(state)
+    out["fatigue"] = min(1.0, float(out.get("fatigue") or 0) + step)
+    return out
+
+
+def soft_cap(state: dict) -> dict:
+    """愉悦/兴奋冲太高会往回掉：开心到一定程度就那样了。"""
+    out = dict(state)
+    for k in ("joy", "arousal"):
+        v = float(out.get(k) or 0)
+        if v > config.SOFT_CAP:
+            out[k] = config.SOFT_CAP + (v - config.SOFT_CAP) * (1 - config.SOFT_PULL)
     return out
 
 

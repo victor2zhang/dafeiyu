@@ -94,6 +94,19 @@ def chat_system(state: dict, memories, events, capabilities,
     if state.get("inner_state"):
         parts.append(f"（你心里：{state['inner_state']}）")
 
+    # 状态给行为开一扇门：不用写台词，只告诉她现在可以怎么样
+    nudges = []
+    if float(state.get("grievance") or 0) >= 0.5:
+        nudges.append("你现在有点不痛快，不用哄他，可以拒绝、可以说不想")
+    if float(state.get("trust") or 0) < 0.25:
+        nudges.append("你还没那么信他，别急着掏心窝子")
+    if float(state.get("fatigue") or 0) >= 0.8:
+        nudges.append("你很累了，话少一点，早点收场")
+    if float(state.get("joy") or 0) >= 0.85:
+        nudges.append("你现在心情很好，可以主动一点")
+    if nudges:
+        parts.append("# 你现在\n" + "\n".join(f"- {n}" for n in nudges))
+
     caps = "、".join(capabilities or ["聊天"])
     parts.append(f"# 你会的事\n{caps}")
 
