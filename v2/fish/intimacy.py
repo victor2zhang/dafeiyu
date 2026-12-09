@@ -44,9 +44,10 @@ def acceptance(state: dict, threshold: float) -> float:
 
 def gate_text(accept: float) -> str:
     if accept < 0.3:
-        return "他提的这个，你现在**不想**——直接拒绝，别配合，不用解释太多"
+        return ("他提的这个，你现在不太愿意（关系还没到）。"
+                "但要是他正难过、害怕、或者要走了，抱一下是安慰不是亲密，可以破例")
     if accept < 0.7:
-        return "他提的这个，你有点犹豫，半推半就，别一口答应"
+        return "他提的这个，你有点犹豫。他要是给了个动人的理由，可以松口"
     return "他提的这个，你愿意"
 
 

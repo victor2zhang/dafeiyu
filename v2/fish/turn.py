@@ -32,7 +32,7 @@ class Fish:
             t.join(timeout=timeout)
 
     # ---------- 回复 ----------
-    def reply(self, texts: list[str]) -> tuple[list[str], str]:
+    def reply(self, texts: list[str], exclude_ids: set | None = None) -> tuple[list[str], str]:
         st = self.store.get_state()
         st = state_mod.decay(st, st.get("last_active"))
         st = state_mod.accrue(st)
@@ -67,6 +67,9 @@ class Fish:
 
         # 未总结的事件全部注入（不再固定 16 条）
         events = self.store.events_since(self.store.last_digest_event(), limit=500)
+        if exclude_ids:
+            # 刚发的这几条会作为本轮 user 消息单独给，别在历史里再出现一次
+            events = [e for e in events if e["id"] not in exclude_ids]
         mems = memory.retrieve(self.store.all_memories(), merged)
 
         system = prompts.chat_system(
@@ -214,9 +217,8 @@ class Fish:
     # ---------- 对外 ----------
     def handle(self, texts: list[str]) -> list[str]:
         with self._lock:
-            for t in texts:
-                self.store.add_event("user", t)
-            segs, raw = self.reply(texts)
+            ids = {self.store.add_event("user", t) for t in texts}
+            segs, raw = self.reply(texts, exclude_ids=ids)
         self._spawn(self.slow_update, texts, raw)
         return segs
 
