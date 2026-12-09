@@ -4,7 +4,7 @@ import json
 import threading
 import time
 
-from . import config, jobs, llm, memory, prompts, render, state as state_mod
+from . import config, intimacy, jobs, llm, memory, prompts, render, state as state_mod
 
 
 def segment(text: str, limit: int = 3) -> list[str]:
@@ -53,6 +53,15 @@ class Fish:
 
         budget = config.TOKEN_BUDGET_DEEP if deep else config.TOKEN_BUDGET
 
+        # 亲密举动的接受度：连续概率，不是断崖
+        gate = None
+        ev = intimacy.evaluate(st, merged)
+        if ev:
+            name, acc, text = ev
+            gate = text
+            if self.verbose:
+                print(f"[接受度] {name} {acc:.2f}")
+
         # 保证「未总结的上文」装得进预算
         jobs.ensure_budget(self.store, budget, verbose=self.verbose)
 
@@ -68,6 +77,7 @@ class Fish:
             digests=self.store.recent_digests("rolling", config.ROLLING_KEEP),
             diary=jobs.last_diary(self.store),
             budget=budget,
+            gate=gate,
         )
         messages = [
             {"role": "system", "content": system},

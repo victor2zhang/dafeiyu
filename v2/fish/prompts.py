@@ -81,7 +81,7 @@ def history_lines(events) -> list[str]:
 
 
 def chat_system(state: dict, memories, events, capabilities,
-                digests=None, diary=None, budget=None) -> str:
+                digests=None, diary=None, budget=None, gate=None) -> str:
     parts = [identity(state.get("name")), voice()]
 
     # 状态描述优先用「状态模型写的那段」，没有才退回固定分档
@@ -104,6 +104,8 @@ def chat_system(state: dict, memories, events, capabilities,
         nudges.append("你很累了，话少一点，早点收场")
     if float(state.get("joy") or 0) >= 0.85:
         nudges.append("你现在心情很好，可以主动一点")
+    if gate:
+        nudges.append(gate)
     if nudges:
         parts.append("# 你现在\n" + "\n".join(f"- {n}" for n in nudges))
 
