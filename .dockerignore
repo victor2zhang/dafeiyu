@@ -1,0 +1,11 @@
+.git
+.env
+data
+.tools
+.acl-repair
+docs/research
+*.db
+*.db-shm
+*.db-wal
+node_modules
+assets

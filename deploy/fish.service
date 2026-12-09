@@ -1,0 +1,19 @@
+[Unit]
+Description=Dafeiyu fish bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fish
+WorkingDirectory=/opt/dafeiyu
+ExecStart=/usr/bin/node src/index.js --qq --jobs --proactive
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+Environment=TZ=Asia/Shanghai
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

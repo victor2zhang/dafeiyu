@@ -1,0 +1,15 @@
+{
+  "name": "dafeiyu",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "一条靠额度活着的 AI 鱼",
+  "scripts": {
+    "start": "node src/index.js",
+    "cli": "node src/index.js --cli",
+    "qq": "node src/index.js --qq"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}

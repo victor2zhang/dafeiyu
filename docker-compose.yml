@@ -1,0 +1,17 @@
+services:
+  fish:
+    build: .
+    image: dafeiyu:latest
+    container_name: fish
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      TZ: Asia/Shanghai
+    volumes:
+      - ./data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
