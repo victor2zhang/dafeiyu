@@ -63,41 +63,26 @@ for i, msg in enumerate(MESSAGES, 1):
     before = st.get_state()
     before = state_mod.decay(before, before.get("last_active"))
 
-    # ---------- 快估 ----------
-    fast_msgs = [
-        {"role": "system", "content": prompts.state_engine()},
-        {"role": "user", "content": prompts.fast_user_prompt(before, msg)},
-    ]
-    section("快估模型 · 提示词")
-    msgdump(fast_msgs)
-
-    t0 = time.time()
-    rf = llm.chat(fast_msgs, model=config.FAST_MODEL, max_tokens=160, temperature=0.2)
-    dt_fast = time.time() - t0
-    st.log_cost(rf["model"], rf["in"], rf["out"], "fast")
-
-    section("快估模型 · 返回")
-    w(rf["text"])
-    w(f"(in {rf['in']} / out {rf['out']} / {dt_fast:.1f}s)")
-
-    data = llm.extract_json(rf["text"]) or {}
-    route = data.pop("route", "fast") if isinstance(data, dict) else "fast"
-    vals = {k: v for k, v in data.items() if isinstance(v, (int, float))}
-    after_fast, _ = state_mod.apply_delta(before, vals, kind="fast")
-    st.save_state(after_fast)
-
-    # ---------- 对话 ----------
-    deep = route == "deep" and len(msg) >= 4
+    # ---------- 路由（看她当前状态） ----------
+    deep = (
+        float(before.get("grievance") or 0) >= config.ROUTE_GRIEF
+        or float(before.get("mood") or 0) <= config.ROUTE_MOOD
+        or float(before.get("fatigue") or 0) >= config.ROUTE_FATIGUE
+    )
     model = config.CHAT_MODEL if deep else config.FAST_CHAT_MODEL
     budget = config.DEEP_MAX_TOKENS if deep else config.CHAT_MAX_TOKENS
+    after_fast = before
 
+    # ---------- 对话 ----------
     mems = memory.retrieve(st.all_memories(), msg)
-    chat_sys = prompts.chat_system(after_fast, mems, st.recent_events(), after_fast.get("capabilities"))
+    chat_sys = prompts.chat_system(after_fast, mems, st.events_since(st.last_digest_event(), 500),
+                                   after_fast.get("capabilities"),
+                                   digests=st.recent_digests("rolling", config.ROLLING_KEEP))
     chat_msgs = [
         {"role": "system", "content": chat_sys},
         {"role": "user", "content": msg},
     ]
-    section(f"对话模型 · 提示词   [路由 {route} → {model}]")
+    section(f"对话模型 · 提示词   [路由 {'deep' if deep else 'fast'} → {model}]")
     msgdump(chat_msgs)
 
     t0 = time.time()

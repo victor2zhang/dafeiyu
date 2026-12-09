@@ -41,13 +41,12 @@ def _apply_one(before: float, target: float, lo: float, hi: float, cap: float):
     return value, clamped
 
 
-def apply_delta(state: dict, values: dict, *, kind: str):
-    """把模型给的目标值折算成受钳制的新值。kind: 'fast' 只动情绪，'slow' 全动。"""
+def apply_delta(state: dict, values: dict):
+    """把模型给的目标值折算成受钳制的新值（全量：情绪 + 心境 + 关系）。"""
     out = dict(state)
     clamped = []
 
-    keys = EMOTIONS if kind == "fast" else EMOTIONS + ["mood"]
-    for k in keys:
+    for k in EMOTIONS + ["mood"]:
         if k not in values or values[k] is None:
             continue
         lo, hi = (0.0, 1.0) if k in EMOTIONS else (-1.0, 1.0)
@@ -57,15 +56,14 @@ def apply_delta(state: dict, values: dict, *, kind: str):
         if c:
             clamped.append(f"{k}: {float(values[k]):.2f}")
 
-    if kind == "slow":
-        for k in RELATIONS:
-            if k not in values or values[k] is None:
-                continue
-            new, c = _apply_one(float(out.get(k) or 0), float(values[k]), 0.0, 100.0,
-                                config.MAX_RELATION_DELTA)
-            out[k] = new
-            if c:
-                clamped.append(f"{k}: {float(values[k]):.0f}")
+    for k in RELATIONS:
+        if k not in values or values[k] is None:
+            continue
+        new, c = _apply_one(float(out.get(k) or 0), float(values[k]), 0.0, 100.0,
+                            config.MAX_RELATION_DELTA)
+        out[k] = new
+        if c:
+            clamped.append(f"{k}: {float(values[k]):.0f}")
 
     return out, clamped
 

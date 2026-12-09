@@ -39,6 +39,11 @@ def state_engine() -> str:
     return _read("state_engine.md")
 
 
+def fast_engine() -> str:
+    """快估用的精简版，别把完整心理学塞进去。"""
+    return _read("fast_engine.md")
+
+
 def _hhmm(ts: str) -> str:
     try:
         return datetime.fromisoformat(ts).strftime("%H:%M")

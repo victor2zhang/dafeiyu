@@ -10,10 +10,12 @@ import urllib.request
 
 import websockets
 
+from .. import config
+
 TOKEN_URL = "https://bots.qq.com/app/getAppAccessToken"
 API = "https://api.sgroup.qq.com"
 INTENTS = 1 << 25  # 群与私聊事件
-WINDOW_S = 2.0
+WINDOW_S = config.MERGE_WINDOW_S
 
 
 class QQBot:

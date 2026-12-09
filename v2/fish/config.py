@@ -35,6 +35,11 @@ FAST_MODEL = os.environ.get("FAST_MODEL", "z-ai/glm-5.3-flash")
 CHAT_MAX_TOKENS = 500
 DEEP_MAX_TOKENS = 1100
 
+# 路由：她的状态越过这些线，就用贵模型慢慢想
+ROUTE_GRIEF = 0.5
+ROUTE_MOOD = -0.3
+ROUTE_FATIGUE = 0.7
+
 DB_PATH = os.environ.get("V2_DB_PATH", str(V2 / "data" / "v2.db"))
 
 # 价格（每百万 token，美元）
@@ -66,4 +71,4 @@ ROLLING_KEEP = 2          # 注入最近几条摘要
 DIARY_HOURS = (3, 6)
 
 # 合并窗口（秒）
-MERGE_WINDOW_S = 2.0
+MERGE_WINDOW_S = 1.2

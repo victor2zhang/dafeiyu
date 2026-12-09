@@ -2,6 +2,7 @@
 
 import json
 import threading
+import time
 
 from . import config, jobs, llm, memory, prompts, render, state as state_mod
 
@@ -30,49 +31,23 @@ class Fish:
         for t in list(self._pending):
             t.join(timeout=timeout)
 
-    # ---------- 快估（顺便决定路由） ----------
-    def fast_estimate(self, text: str) -> tuple[dict, str]:
-        st = self.store.get_state()
-        try:
-            r = llm.chat(
-                [
-                    {"role": "system", "content": prompts.state_engine()},
-                    {"role": "user", "content": prompts.fast_user_prompt(st, text)},
-                ],
-                model=config.FAST_MODEL,
-                max_tokens=160,
-                temperature=0.2,
-            )
-        except llm.LlmError as e:
-            if self.verbose:
-                print(f"[fast-estimate 失败] {e}")
-            return {}, "fast"
-
-        self.store.log_cost(r["model"], r["in"], r["out"], "fast")
-        data = llm.extract_json(r["text"]) or {}
-        route = data.pop("route", "fast") if isinstance(data, dict) else "fast"
-        if route not in ("fast", "deep"):
-            route = "fast"
-        vals = {k: v for k, v in data.items() if isinstance(v, (int, float))}
-        return vals, route
-
     # ---------- 回复 ----------
     def reply(self, texts: list[str]) -> tuple[list[str], str]:
         st = self.store.get_state()
         st = state_mod.decay(st, st.get("last_active"))
 
         merged = "\n".join(texts)
-        fast, route = self.fast_estimate(merged)
-        if fast:
-            st, _ = state_mod.apply_delta(st, fast, kind="fast")
-            self.store.save_state(st)
 
-        # 路由：默认 flash，只有快估说 deep 才上 5.3
-        deep = route == "deep" and len(merged) >= 4
+        # 路由：看她「现在」的状态，不再为每句话单独调一次模型
+        deep = (
+            float(st.get("grievance") or 0) >= config.ROUTE_GRIEF
+            or float(st.get("mood") or 0) <= config.ROUTE_MOOD
+            or float(st.get("fatigue") or 0) >= config.ROUTE_FATIGUE
+        )
         model = config.CHAT_MODEL if deep else config.FAST_CHAT_MODEL
         budget = config.DEEP_MAX_TOKENS if deep else config.CHAT_MAX_TOKENS
         if self.verbose:
-            print(f"[路由] {route} → {'deep' if deep else 'fast'} / {model}")
+            print(f"[路由] {'deep' if deep else 'fast'} / {model}")
 
         budget = config.TOKEN_BUDGET_DEEP if deep else config.TOKEN_BUDGET
 
@@ -98,6 +73,7 @@ class Fish:
         ]
 
         try:
+            t_chat = time.time()
             r = llm.chat_text(
                 messages,
                 model=model,
@@ -105,6 +81,8 @@ class Fish:
                 temperature=1.05,
                 attempts=1 if deep else 2,   # deep 不翻倍重试，避免 40 秒
             )
+            if self.verbose:
+                print(f"[对话] {time.time() - t_chat:.1f}s  in {r['in']} / out {r['out']}")
         except llm.LlmError as e:
             return [f"（她没说话：{e}）"], ""
         self.store.log_cost(r["model"], r["in"], r["out"], "chat-deep" if deep else "chat-fast")
@@ -168,7 +146,7 @@ class Fish:
         if not isinstance(data, dict):
             return
 
-        after, clamped = state_mod.apply_delta(st, data, kind="slow")
+        after, clamped = state_mod.apply_delta(st, data)
 
         if data.get("inner_state"):
             after["inner_state"] = str(data["inner_state"])[:200]
